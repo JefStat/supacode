@@ -11,8 +11,8 @@ repo_root="${srcroot}"
 # Plain assignment, separate export, so a selector failure aborts under set -e.
 DEVELOPER_DIR="$("${script_dir}/select-developer-dir.sh")"
 export DEVELOPER_DIR
-SDKROOT="$("${script_dir}/zig-sdk.sh")"
-export SDKROOT
+zig_sdk_bin="$("${script_dir}/zig-sdk.sh")"
+[ -z "${zig_sdk_bin}" ] || export PATH="${zig_sdk_bin}:${PATH}"
 ghostty_dir="${srcroot}/ThirdParty/ghostty"
 ghostty_submodule_path="${ghostty_dir#"${repo_root}/"}"
 ghostty_build_root="${srcroot}/.build/ghostty"
