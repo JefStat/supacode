@@ -98,6 +98,22 @@ struct CortexSettingsInstallerTests {
     let groups = try CortexHookSettings.hooksByEvent()
     let preToolUse = try #require(groups["PreToolUse"])
     let matchers = preToolUse.compactMap { $0.objectValue?["matcher"]?.stringValue }
-    #expect(matchers == ["*", "ask_user_question|exit_plan_mode"])
+    #expect(matchers == ["ask_user_question|exit_plan_mode"])
+  }
+
+  @Test func noHookFiresOnEveryToolCall() throws {
+    let groups = try CortexHookSettings.hooksByEvent()
+    for event in ["PreToolUse", "PostToolUse"] {
+      let matchers = try #require(groups[event]).map { $0.objectValue?["matcher"]?.stringValue }
+      #expect(matchers == ["ask_user_question|exit_plan_mode"], "\(event) must not match every tool")
+    }
+  }
+
+  @Test func userPromptSubmitRegistersResumedSessions() throws {
+    let groups = try CortexHookSettings.hooksByEvent()
+    let hook = try #require(groups["UserPromptSubmit"]?.first?.objectValue?["hooks"]?.arrayValue?.first)
+    let command = try #require(hook.objectValue?["command"]?.stringValue)
+    #expect(command.contains("event=session_start"))
+    #expect(command.contains("event=busy"))
   }
 }

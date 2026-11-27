@@ -19,15 +19,17 @@ nonisolated enum CortexHookSettingsError: Error {
 
 // Cortex Code loads `~/.snowflake/cortex/hooks.json` with Claude-compatible
 // event names. Its tool names are snake_case, so the awaiting-input matcher
-// differs from Claude's.
+// differs from Claude's. Cortex starts each hook through the login shell, which
+// can cost about 1s, so no hook fires on every tool call. A resumed session runs
+// SessionStart before it loads hooks, so UserPromptSubmit also registers the session.
 private nonisolated struct CortexHooksPayload: Encodable {
   static let awaitingInputToolMatcher = "ask_user_question|exit_plan_mode"
   private static let timeout = AgentHookSettingsCommand.timeoutSeconds
 
+  private static let sessionStartAndBusy = AgentHookSettingsCommand.compositeCommand(
+    events: [.sessionStart, .busy], forwardStdinAsNotification: false, agent: .cortex)
   private static let busy = AgentHookSettingsCommand.compositeCommand(
     events: [.busy], forwardStdinAsNotification: false, agent: .cortex)
-  private static let idle = AgentHookSettingsCommand.compositeCommand(
-    events: [.idle], forwardStdinAsNotification: false, agent: .cortex)
   private static let awaitingInputAndNotify = AgentHookSettingsCommand.compositeCommand(
     events: [.awaitingInput], forwardStdinAsNotification: true, agent: .cortex)
   private static let awaitingInput = AgentHookSettingsCommand.compositeCommand(
@@ -44,18 +46,16 @@ private nonisolated struct CortexHooksPayload: Encodable {
       .init(hooks: [.init(command: Self.sessionStart, timeout: Self.timeout)])
     ],
     "UserPromptSubmit": [
-      .init(hooks: [.init(command: Self.busy, timeout: Self.timeout)])
+      .init(hooks: [.init(command: Self.sessionStartAndBusy, timeout: Self.timeout)])
     ],
     "PreToolUse": [
-      .init(matcher: "*", hooks: [.init(command: Self.busy, timeout: Self.timeout)]),
-      // Array-order: matched-by-name fires AFTER matcher-"*", so awaiting wins.
       .init(
         matcher: Self.awaitingInputToolMatcher,
         hooks: [.init(command: Self.awaitingInput, timeout: Self.timeout)]
-      ),
+      )
     ],
     "PostToolUse": [
-      .init(matcher: "*", hooks: [.init(command: Self.idle, timeout: Self.timeout)])
+      .init(matcher: Self.awaitingInputToolMatcher, hooks: [.init(command: Self.busy, timeout: Self.timeout)])
     ],
     "Notification": [
       .init(hooks: [.init(command: Self.awaitingInputAndNotify, timeout: Self.timeout)])
