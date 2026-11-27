@@ -12,7 +12,7 @@ struct SkillAgentTests {
   @Test func allCasesByDisplayNameOrdersBySettingsLabel() {
     #expect(
       SkillAgent.allCasesByDisplayName.map(\.displayName) == [
-        "Claude Code", "Codex", "Copilot CLI", "Google Antigravity", "Grok Code", "Hermes",
+        "Claude Code", "Codex", "Copilot CLI", "Cortex Code", "Google Antigravity", "Grok Code", "Hermes",
         "Kimi Code", "Kiro CLI", "Oh My Pi", "OpenCode", "Pi",
       ]
     )
@@ -47,9 +47,18 @@ struct SkillAgentTests {
     #expect(SkillAgent.kiro.displayName == "Kiro CLI")
   }
 
+  @Test func cortexMappings() {
+    #expect(SkillAgent.cortex.rawValue == "cortex")
+    #expect(SkillAgent.cortex.displayName == "Cortex Code")
+    #expect(SkillAgent.cortex.configDirectoryName == ".snowflake/cortex")
+    #expect(SkillAgent.cortex.assetName == "cortex-mark")
+    #expect(SkillAgent.cortex.programStatusApp == nil)
+  }
+
   @Test func nonRelocatableAgentsDisallowCustomConfigFolder() {
     // Antigravity spans two fixed subtrees; Kiro embeds absolute `~/.kiro` paths.
-    let nonRelocatable: Set<SkillAgent> = [.antigravity, .kiro]
+    // Cortex Code always reads `~/.snowflake/cortex`.
+    let nonRelocatable: Set<SkillAgent> = [.antigravity, .cortex, .kiro]
     for agent in SkillAgent.allCases {
       #expect(agent.supportsCustomConfigFolder == !nonRelocatable.contains(agent))
     }
@@ -65,11 +74,11 @@ struct SkillAgentTests {
     // Varying rows, authored from each agent's installed hook events.
     #expect(
       SkillAgent.allCases.filter { $0.supports(.inputNeededBadge) }
-        == [.claude, .copilot, .grok, .kimi, .opencode])
+        == [.claude, .copilot, .cortex, .grok, .kimi, .opencode])
     #expect(SkillAgent.allCases.filter { $0.supports(.errorDetection) } == [.antigravity, .claude])
     #expect(SkillAgent.allCases.filter { $0.supports(.compactionBadge) } == [.claude])
     #expect(SkillAgent.allCases.filter { !$0.supports(.notifications) } == [.opencode])
-    #expect(SkillAgent.allCases.filter { !$0.supports(.customFolder) } == [.antigravity, .kiro])
+    #expect(SkillAgent.allCases.filter { !$0.supports(.customFolder) } == [.antigravity, .cortex, .kiro])
   }
 
   @Test func agentsFileDecodesLenientlyDroppingUnknownAgents() throws {

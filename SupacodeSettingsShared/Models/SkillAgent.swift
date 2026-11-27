@@ -5,6 +5,7 @@ public nonisolated enum SkillAgent: String, Equatable, Sendable, CaseIterable, C
   case claude
   case codex
   case copilot
+  case cortex
   case grok
   case hermes
   case kimi
@@ -15,7 +16,7 @@ public nonisolated enum SkillAgent: String, Equatable, Sendable, CaseIterable, C
   case pi
 
   /// Path under the user's home where the agent stores its config
-  /// (e.g. `.gemini/antigravity-cli`, `.claude`, `.codex`, `.copilot`, `.grok`,
+  /// (e.g. `.gemini/antigravity-cli`, `.claude`, `.codex`, `.copilot`, `.snowflake/cortex`, `.grok`,
   /// `.hermes`, `.kimi-code`, `.kiro`, `.omp/agent`, `.pi/agent`, `.config/opencode`).
   public var configDirectoryName: String {
     switch self {
@@ -23,6 +24,7 @@ public nonisolated enum SkillAgent: String, Equatable, Sendable, CaseIterable, C
     case .claude: ".claude"
     case .codex: ".codex"
     case .copilot: ".copilot"
+    case .cortex: ".snowflake/cortex"
     case .grok: ".grok"
     case .hermes: ".hermes"
     case .kimi: ".kimi-code"
@@ -40,6 +42,7 @@ public nonisolated enum SkillAgent: String, Equatable, Sendable, CaseIterable, C
     case .claude: "Claude Code"
     case .codex: "Codex"
     case .copilot: "Copilot CLI"
+    case .cortex: "Cortex Code"
     case .grok: "Grok Code"
     case .hermes: "Hermes"
     case .kimi: "Kimi Code"
@@ -57,6 +60,7 @@ public nonisolated enum SkillAgent: String, Equatable, Sendable, CaseIterable, C
     case .claude: "claude-code-mark"
     case .codex: "codex-mark"
     case .copilot: "copilot-mark"
+    case .cortex: "cortex-mark"
     case .grok: "grok-mark"
     case .hermes: "hermes-mark"
     case .kimi: "kimi-mark"
@@ -76,7 +80,7 @@ public nonisolated enum SkillAgent: String, Equatable, Sendable, CaseIterable, C
     case .omp: "omp"
     case .opencode: "opencode"
     case .pi: "pi"
-    case .antigravity, .copilot, .grok, .hermes, .kimi, .kiro: nil
+    case .antigravity, .copilot, .cortex, .grok, .hermes, .kimi, .kiro: nil
     }
   }
 
@@ -95,10 +99,10 @@ public nonisolated enum SkillAgent: String, Equatable, Sendable, CaseIterable, C
   /// config directory. It does NOT mean Supacode drives the agent from there, or
   /// that the agent can even be pointed at it: honoring the relocated dir is the
   /// user's job (e.g. `CLAUDE_CONFIG_DIR`). False only when the integration spans
-  /// fixed paths a relocated dir can't cover: Antigravity's `~/.gemini` siblings
-  /// and Kiro's absolute `~/.kiro` paths.
+  /// fixed paths a relocated dir can't cover: Antigravity's `~/.gemini` siblings,
+  /// Kiro's absolute `~/.kiro` paths, and Cortex Code, which always reads `~/.snowflake/cortex`.
   public var supportsCustomConfigFolder: Bool {
-    self != .antigravity && self != .kiro
+    self != .antigravity && self != .kiro && self != .cortex
   }
 
   /// Whether the agent surfaces a given capability, for the settings grid.
@@ -109,7 +113,8 @@ public nonisolated enum SkillAgent: String, Equatable, Sendable, CaseIterable, C
     case .activityBadge, .idleBadge, .skills:
       true
     case .inputNeededBadge:
-      self == .claude || self == .grok || self == .copilot || self == .kimi || self == .opencode
+      self == .claude || self == .grok || self == .copilot || self == .cortex || self == .kimi
+        || self == .opencode
     case .errorDetection:
       self == .claude || self == .antigravity
     case .compactionBadge:
